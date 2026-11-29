@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AdminAddRequest;
 use App\Http\Requests\AdminUpdateRequest;
 use App\Models\Admin;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 
 class AdminController extends Controller
@@ -16,7 +17,12 @@ class AdminController extends Controller
     {
         Gate::forUser(auth("dashboard")->user())->authorize("show-dashboard");
 
-        $admins = Admin::all();
+       $admins = Cache::get("admins-all");
+       if($admins === null){
+           $admins = Admin::all();
+           Cache::put("admins-all" , $admins , 3600);
+       }
+
 
         return view('Dashboard.pages.admins.view', compact('admins'));
     }
@@ -135,6 +141,8 @@ class AdminController extends Controller
 
         $adminName = $admin->name;
         Admin::where('id', $admin->id)->delete();
+
+        Cache::forget('admins-all');
 
         return to_route('admin.index')->with('success', "Staff member '{$adminName}' has been deleted successfully.");
     }
